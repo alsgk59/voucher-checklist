@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>주류 전표 처리 현황 체크리스트</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #ffffff;
+    --bg-sub:    #f7f7f5;
+    --bg-row:    #fafaf8;
+    --border:    #e8e6e0;
+    --border-md: #d4d1c9;
+    --text-1:    #1a1a18;
+    --text-2:    #5f5e5a;
+    --text-3:    #9b9a96;
+    --green-bg:  #eaf3de;
+    --green-txt: #3b6d11;
+    --amber-bg:  #faeeda;
+    --amber-txt: #854f0b;
+    --blue-bg:   #e6f1fb;
+    --blue-txt:  #185fa5;
+    --accent:    #185fa5;
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --font-sans: -apple-system, BlinkMacSystemFont, 'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+    --font-mono: 'SF Mono', 'Fira Mono', 'Consolas', monospace;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg:        #1c1c1a;
+      --bg-sub:    #242422;
+      --bg-row:    #202020;
+      --border:    #333330;
+      --border-md: #444441;
+      --text-1:    #f0ede6;
+      --text-2:    #b4b2a9;
+      --text-3:    #6e6d69;
+      --green-bg:  #173404;
+      --green-txt: #c0dd97;
+      --amber-bg:  #412402;
+      --amber-txt: #fac775;
+      --blue-bg:   #042c53;
+      --blue-txt:  #b5d4f4;
+    }
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg-sub);
+    color: var(--text-1);
+    min-height: 100vh;
+    padding: 1.5rem 1rem 3rem;
+  }
+
+  .page-wrap {
+    max-width: 960px;
+    margin: 0 auto;
+  }
+
+  /* 헤더 */
+  .page-header {
+    margin-bottom: 1.25rem;
+  }
+  .page-header-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  .page-title {
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--text-1);
+    letter-spacing: -0.02em;
+    margin-bottom: 4px;
+  }
+  .page-sub {
+    font-size: 13px;
+    color: var(--text-2);
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 4px 12px;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+  .badge-blue { background: var(--blue-bg); color: var(--blue-txt); }
+
+  /* 통계 카드 */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 10px;
+    margin-bottom: 1.25rem;
+  }
+  .stat-card {
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+  }
+  .stat-label {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-3);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 6px;
+  }
+  .stat-val {
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--text-1);
+    line-height: 1;
+  }
+  .stat-val.green { color: var(--green-txt); }
+  .stat-val span { font-size: 14px; font-weight: 400; color: var(--text-2); margin-left: 2px; }
+
+  /* 진행률 바 */
+  .progress-wrap {
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+    margin-bottom: 1.25rem;
+  }
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-2);
+    margin-bottom: 8px;
+  }
+  .progress-bar-bg {
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--green-txt);
+    border-radius: 3px;
+    transition: width 0.4s ease;
+  }
+
+  /* 카드 컨테이너 */
+  .card {
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+
+  /* 필터 영역 */
+  .filters {
+    display: flex;
+    gap: 8px;
+    padding: 14px 16px;
+    border-bottom: 0.5px solid var(--border);
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .search-wrap {
+    position: relative;
+    flex: 1;
+    min-width: 180px;
+  }
+  .search-icon {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 14px;
+    color: var(--text-3);
+    pointer-events: none;
+  }
+  .filters input[type="text"] {
+    width: 100%;
+    height: 34px;
+    padding: 0 10px 0 32px;
+    font-size: 13px;
+    font-family: var(--font-sans);
+    border: 0.5px solid var(--border-md);
+    border-radius: var(--radius-sm);
+    background: var(--bg-sub);
+    color: var(--text-1);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .filters input[type="text"]:focus { border-color: var(--accent); }
+  .filters select {
+    height: 34px;
+    padding: 0 10px;
+    font-size: 13px;
+    font-family: var(--font-sans);
+    border: 0.5px solid var(--border-md);
+    border-radius: var(--radius-sm);
+    background: var(--bg-sub);
+    color: var(--text-1);
+    outline: none;
+    cursor: pointer;
+    min-width: 110px;
+  }
+  .filter-count {
+    font-size: 12px;
+    color: var(--text-3);
+    white-space: nowrap;
+    align-self: center;
+  }
+
+  /* 테이블 */
+  .table-wrap { overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 640px;
+  }
+  thead th {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-3);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 9px 12px;
+    text-align: left;
+    background: var(--bg-sub);
+    border-bottom: 0.5px solid var(--border);
+    white-space: nowrap;
+  }
+  thead th.right { text-align: right; }
+  thead th.center { text-align: center; }
+  tbody tr {
+    border-bottom: 0.5px solid var(--border);
+    transition: background 0.1s;
+  }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--bg-row); }
+  tbody td {
+    font-size: 13px;
+    padding: 10px 12px;
+    color: var(--text-1);
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  td.right { text-align: right; }
+  td.center { text-align: center; }
+
+  /* 상태 필 */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3px 9px;
+    border-radius: 20px;
+  }
+  .pill-done { background: var(--green-bg); color: var(--green-txt); }
+  .pill-pend { background: var(--amber-bg); color: var(--amber-txt); }
+
+  /* 체크박스 */
+  input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+    accent-color: var(--green-txt);
+    border-radius: 3px;
+  }
+
+  /* 전표번호 */
+  .mono { font-family: var(--font-mono); font-size: 11px; color: var(--text-2); }
+
+  /* 금액 */
+  .amount { font-family: var(--font-mono); font-size: 12px; }
+
+  /* 확인 버튼 */
+  .btn-confirm {
+    font-size: 11px;
+    font-family: var(--font-sans);
+    padding: 4px 11px;
+    border-radius: var(--radius-sm);
+    border: 0.5px solid var(--border-md);
+    background: transparent;
+    color: var(--text-2);
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .btn-confirm:hover {
+    background: var(--green-bg);
+    color: var(--green-txt);
+    border-color: var(--green-txt);
+  }
+  .btn-confirmed {
+    font-size: 11px;
+    font-family: var(--font-sans);
+    padding: 4px 11px;
+    border-radius: var(--radius-sm);
+    border: 0.5px solid var(--green-txt);
+    background: var(--green-bg);
+    color: var(--green-txt);
+    cursor: default;
+    white-space: nowrap;
+  }
+
+  /* 빈 상태 */
+  .empty-state {
+    padding: 3rem 1rem;
+    text-align: center;
+    color: var(--text-3);
+    font-size: 13px;
+  }
+
+  /* 푸터 */
+  .table-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 16px;
+    border-top: 0.5px solid var(--border);
+    font-size: 12px;
+    color: var(--text-2);
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .footer-total { font-family: var(--font-mono); font-weight: 500; }
+
+  /* 토스트 */
+  .toast {
+    position: fixed;
+    bottom: 1.5rem;
+    right: 1.5rem;
+    background: var(--text-1);
+    color: var(--bg);
+    font-size: 13px;
+    padding: 10px 16px;
+    border-radius: var(--radius-md);
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 0.2s, transform 0.2s;
+    pointer-events: none;
+    z-index: 9999;
+    max-width: 280px;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* 모바일 */
+  @media (max-width: 600px) {
+    body { padding: 1rem 0.75rem 3rem; }
+    .page-title { font-size: 18px; }
+    .stat-val { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+<div class="page-wrap">
+
+  <!-- 헤더 -->
+  <header class="page-header">
+    <div class="page-header-top">
+      <div>
+        <h1 class="page-title">주류 전표 처리 현황</h1>
+        <p class="page-sub" id="periodLabel">2025년 6월 · 전국 사업장 체크리스트</p>
+      </div>
+      <span class="badge badge-blue">데모 버전 v0.1</span>
+    </div>
+  </header>
+
+  <!-- 통계 카드 -->
+  <div class="stats" id="statsArea"></div>
+
+  <!-- 진행률 -->
+  <div class="progress-wrap">
+    <div class="progress-label">
+      <span>월간 처리 진행률</span>
+      <span id="progressPct" style="font-weight:500;color:var(--text-1)">0%</span>
+    </div>
+    <div class="progress-bar-bg">
+      <div class="progress-bar-fill" id="progressBar" style="width:0%"></div>
+    </div>
+  </div>
+
+  <!-- 메인 카드 -->
+  <div class="card">
+
+    <!-- 필터 -->
+    <div class="filters">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="searchInput" placeholder="사이트명, 전표번호, 담당자 검색..." oninput="render()">
+      </div>
+      <select id="statusFilter" onchange="render()">
+        <option value="">전체 상태</option>
+        <option value="done">처리완료</option>
+        <option value="pend">미처리</option>
+      </select>
+      <select id="siteFilter" onchange="render()">
+        <option value="">전체 사이트</option>
+      </select>
+      <span class="filter-count" id="filterCount"></span>
+    </div>
+
+    <!-- 테이블 -->
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="center" style="width:44px">완료</th>
+            <th style="width:80px">상태</th>
+            <th style="width:120px">전표번호</th>
+            <th>사이트명</th>
+            <th class="right" style="width:110px">금액</th>
+            <th style="width:80px">담당자</th>
+            <th style="width:84px">처리일</th>
+            <th class="center" style="width:68px">확인</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+
+    <!-- 푸터 -->
+    <div class="table-footer">
+      <span id="footerInfo">—</span>
+      <span class="footer-total" id="footerTotal"></span>
+    </div>
+  </div>
+
+  <p style="margin-top:1rem;font-size:11px;color:var(--text-3);text-align:center">
+    ※ 현재 데모 버전입니다. 데이터는 브라우저에만 저장되며 새로고침 시 초기화됩니다.<br>
+    실제 운영 시에는 백엔드 DB 연동이 필요합니다.
+  </p>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ───── 데이터 ───── */
+/* 실제 운영 시 이 배열을 API 응답으로 교체하세요 */
+const RAW = [
+  { id:1,  voucher:"VCH-2506-001", site:"강남점",       amount:4850000, manager:"김민준", date:"2025-06-03", done:true  },
+  { id:2,  voucher:"VCH-2506-002", site:"홍대점",       amount:3120000, manager:"이서연", date:"2025-06-05", done:true  },
+  { id:3,  voucher:"VCH-2506-003", site:"부산해운대점", amount:5640000, manager:"박지호", date:null,         done:false },
+  { id:4,  voucher:"VCH-2506-004", site:"대전둔산점",   amount:2980000, manager:"최유진", date:"2025-06-07", done:true  },
+  { id:5,  voucher:"VCH-2506-005", site:"인천송도점",   amount:3760000, manager:"정승우", date:null,         done:false },
+  { id:6,  voucher:"VCH-2506-006", site:"수원광교점",   amount:4210000, manager:"한지민", date:"2025-06-09", done:true  },
+  { id:7,  voucher:"VCH-2506-007", site:"대구동성로점", amount:2550000, manager:"오태양", date:null,         done:false },
+  { id:8,  voucher:"VCH-2506-008", site:"광주충장로점", amount:3190000, manager:"임채원", date:"2025-06-11", done:true  },
+  { id:9,  voucher:"VCH-2506-009", site:"잠실롯데점",   amount:6720000, manager:"신예은", date:null,         done:false },
+  { id:10, voucher:"VCH-2506-010", site:"판교현대점",   amount:5100000, manager:"윤성현", date:"2025-06-12", done:true  },
+];
+
+/* 로컬스토리지로 상태 유지 (새로고침 후에도 체크 유지) */
+const STORAGE_KEY = "voucher_checklist_v1";
+
+function loadState() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (!saved) return null;
+    return JSON.parse(saved);
+  } catch(e) { return null; }
+}
+
+function saveState(data) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  } catch(e) {}
+}
+
+let data;
+const saved = loadState();
+if (saved && saved.length === RAW.length) {
+  data = saved;
+} else {
+  data = RAW.map(r => ({ ...r }));
+}
+
+/* ───── 사이트 필터 초기화 ───── */
+const sites = [...new Set(RAW.map(r => r.site))];
+const siteFilter = document.getElementById('siteFilter');
+sites.forEach(s => {
+  const o = document.createElement('option');
+  o.value = s; o.textContent = s;
+  siteFilter.appendChild(o);
+});
+
+/* ───── 유틸 ───── */
+function fmt(n) {
+  return n.toLocaleString('ko-KR') + '원';
+}
+
+function today() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+/* ───── 상태 업데이트 ───── */
+function updateStats() {
+  const total = data.length;
+  const done  = data.filter(r => r.done).length;
+  const pct   = total ? Math.round(done / total * 100) : 0;
+  const totalAmt = data.filter(r => r.done).reduce((s, r) => s + r.amount, 0);
+
+  document.getElementById('statsArea').innerHTML = `
+    <div class="stat-card">
+      <div class="stat-label">전체 건수</div>
+      <div class="stat-val">${total}<span>건</span></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">처리 완료</div>
+      <div class="stat-val green">${done}<span>건</span></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">미처리</div>
+      <div class="stat-val" style="color:var(--amber-txt)">${total - done}<span>건</span></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">완료 금액 합계</div>
+      <div class="stat-val" style="font-size:18px">${(totalAmt / 10000).toLocaleString('ko-KR')}<span>만원</span></div>
+    </div>
+  `;
+
+  document.getElementById('progressPct').textContent = pct + '%';
+  document.getElementById('progressBar').style.width = pct + '%';
+}
+
+/* ───── 필터링 ───── */
+function getFiltered() {
+  const q  = document.getElementById('searchInput').value.toLowerCase().trim();
+  const st = document.getElementById('statusFilter').value;
+  const si = document.getElementById('siteFilter').value;
+
+  return data.filter(r => {
+    const matchQ  = !q  || r.site.toLowerCase().includes(q) ||
+                           r.voucher.toLowerCase().includes(q) ||
+                           r.manager.toLowerCase().includes(q);
+    const matchSt = !st || (st === 'done' ? r.done : !r.done);
+    const matchSi = !si || r.site === si;
+    return matchQ && matchSt && matchSi;
+  });
+}
+
+/* ───── 토글 ───── */
+function toggleDone(id) {
+  const r = data.find(d => d.id === id);
+  if (!r) return;
+  r.done = !r.done;
+  r.date = r.done ? today() : null;
+  saveState(data);
+  render();
+  showToast(r.done
+    ? `✓ [${r.site}] 처리완료로 변경됐습니다`
+    : `↩ [${r.site}] 미처리로 되돌렸습니다`);
+}
+
+function confirmDone(id) {
+  const r = data.find(d => d.id === id);
+  if (!r || r.done) return;
+  r.done = true;
+  r.date = today();
+  saveState(data);
+  render();
+  showToast(`✓ [${r.site}] 처리완료로 확인됐습니다`);
+}
+
+/* ───── 토스트 ───── */
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+/* ───── 렌더 ───── */
+function render() {
+  updateStats();
+  const filtered = getFiltered();
+  const tbody = document.getElementById('tableBody');
+
+  document.getElementById('filterCount').textContent =
+    filtered.length !== data.length ? `${filtered.length}건 표시` : '';
+
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="8" class="empty-state">검색 결과가 없습니다</td></tr>`;
+    document.getElementById('footerInfo').textContent  = '표시된 데이터 없음';
+    document.getElementById('footerTotal').textContent = '';
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(r => `
+    <tr>
+      <td class="center">
+        <input type="checkbox" ${r.done ? 'checked' : ''}
+          onchange="toggleDone(${r.id})"
+          title="${r.done ? '처리완료 표시 해제' : '처리완료로 표시'}">
+      </td>
+      <td>
+        <span class="pill ${r.done ? 'pill-done' : 'pill-pend'}">
+          ${r.done ? '✓ 처리완료' : '⏳ 미처리'}
+        </span>
+      </td>
+      <td class="mono" title="${r.voucher}">${r.voucher}</td>
+      <td style="font-weight:500">${r.site}</td>
+      <td class="right amount">${fmt(r.amount)}</td>
+      <td style="color:var(--text-2)">${r.manager}</td>
+      <td style="font-size:12px;color:var(--text-3)">${r.date || '—'}</td>
+      <td class="center">
+        ${r.done
+          ? `<span class="btn-confirmed">완료 ✓</span>`
+          : `<button class="btn-confirm" onclick="confirmDone(${r.id})">확인</button>`
+        }
+      </td>
+    </tr>
+  `).join('');
+
+  const totalAmt = filtered.reduce((s, r) => s + r.amount, 0);
+  const doneCount = filtered.filter(r => r.done).length;
+  document.getElementById('footerInfo').textContent =
+    `${filtered.length}건 표시 · 완료 ${doneCount}건 / 미처리 ${filtered.length - doneCount}건`;
+  document.getElementById('footerTotal').textContent = `합계: ${fmt(totalAmt)}`;
+}
+
+render();
+</script>
+</body>
+</html>
